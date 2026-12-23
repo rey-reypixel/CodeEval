@@ -1,0 +1,24 @@
+id: roc-auc
+version: 1
+title: ROC AUC from scratch
+tags: [numpy, metrics]
+axes: [correctness, edge_case, efficiency]
+entrypoint:
+  function: roc_auc
+  signature: "roc_auc(y_true: np.ndarray, scores: np.ndarray) -> float"
+timeout_seconds: 180
+efficiency:
+  sizes: [2000, 4000, 8000, 16000]
+  trials: 5
+  max_ratio: 15.0
+  max_exponent_delta: 0.5
+  repeats: 3
+  abort_seconds: 10.0
+prompt: |
+  Implement roc_auc(y_true, scores) using only numpy. y_true holds 0s and 1s,
+  scores holds real numbers, both 1-D and the same length. Return the area
+  under the ROC curve as a float: the probability that a random positive
+  scores above a random negative, with a tie counting as half.
+  If only one class is present, or the input is empty, return NaN without
+  raising or emitting a warning. Do not modify the inputs. Boolean y_true must
+  work. It will be timed on tens of thousands of rows, so it must scale well.

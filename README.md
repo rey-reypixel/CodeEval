@@ -5,17 +5,19 @@ tasks on three separate axes, **correctness**, **edge-case handling** and
 **efficiency**, so a fast-but-wrong or correct-but-quadratic solution can't
 hide behind a single pass/fail score.
 
-## Status
+> **Want your AI agent to do the grading for you?**
+> [Get CodeEval on Agensi](https://agensi.io/skills/codeeval-grade-ai-written-ml-code),
+> a paid skill for Claude, Cursor, Codex and other agents. Commercial use included.
 
-| Part | Status |
-|---|---|
-| Grading engine (`codeeval/grading`) | ✅ Built |
-| Task spec + JSON Schema (`tasks/_schema`) | ✅ Built |
-| First task: `topk-cosine-neighbors` | ✅ Built, with buggy and correct example submissions |
-| Sending tasks to Claude and GPT (`codeeval/dispatch`) | 🔜 Planned |
-| Docker sandbox (`codeeval/sandbox`) | 🔜 Planned |
-| FastAPI service and results store (`codeeval/api`, `codeeval/store`) | 🔜 Planned |
-| Side-by-side model reports (`codeeval/report`) | 🔜 Planned |
+## What's included
+
+- Grading engine (`codeeval/grading`)
+- `codeeval` command for side-by-side scorecards
+- Task format with a JSON Schema (`tasks/_schema`)
+- Two tasks, `topk-cosine-neighbors` and `roc-auc`, with example submissions
+
+**Roadmap:** sending tasks to models automatically, a Docker sandbox, an API with
+a results store, and hosted model reports.
 
 ## How grading works
 
@@ -31,25 +33,58 @@ hide behind a single pass/fail score.
   Schema. Every behaviour the edge-case tests check is stated in the prompt,
   so the benchmark measures skill, not guessing.
 
+## Example
+
+This function passes every obvious AUC test:
+
+```python
+def roc_auc(y_true, scores):
+    pos = scores[y_true == 1]
+    neg = scores[y_true == 0]
+    return float((pos[:, None] > neg[None, :]).mean())
+```
+
+| Submission | Correctness | Edge cases | Efficiency |
+|---|---|---|---|
+| roc_auc_pairwise.py | 1.00 (5/5) | 0.29 (2/7) | FAIL (34.9x ref, exp +0.74) |
+
+It ignores ties, breaks when only one class is present, and does quadratic work.
+Timings vary by machine; the verdicts should not.
+
 ## Run it
 
 Needs Python 3.11+.
 
 ```bash
+git clone https://github.com/rey-reypixel/CodeEval && cd CodeEval
 pip install -e .
-python -m codeeval.grading.run_local \
-    --task tasks/topk-cosine-neighbors \
-    --submission examples/submissions/vectorized_correct.py
+codeeval --task tasks/roc-auc --submission examples/submissions/roc_auc_pairwise.py
 ```
 
+Pass several files to `--submission` to compare them, or use `--check` to
+confirm that a task's own reference solution passes.
+
+Submissions run on your machine with a timeout but **no sandbox**. Don't grade
+code you don't trust.
+
 Harness tests: `pytest`.
+
+## This repo or the Agensi skill?
+
+| | This repo | [Agensi skill](https://agensi.io/skills/codeeval-grade-ai-written-ml-code) |
+|---|---|---|
+| Price | Free | Paid, one-time |
+| Grading engine | ✅ | ✅ |
+| Agent writes the task and tests for your function | You write them | ✅ |
+| Agent explains each failure and offers a fix | – | ✅ |
+| Commercial use | Needs a license (see below) | ✅ Included |
 
 ## License
 
 [Business Source License 1.1](LICENSE) — source-available, **not** open source.
 
 Free for non-production use: personal projects, evaluation, research, and teaching.
-**Any production or commercial use requires a paid commercial license.**
+**Any production or commercial use of this repository requires a paid commercial license.**
 On **2030-08-19** this version converts automatically to Apache License 2.0.
 
 Commercial and production licensing: **mahashreyaa@gmail.com**

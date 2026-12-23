@@ -1,6 +1,6 @@
 [project]
 name = "codeeval"
-version = "0.1.0"
+version = "1.1.0"
 description = "Benchmark harness for AI coding agents: dispatch ML tasks to LLMs, auto-grade on correctness, efficiency, and edge-case handling."
 requires-python = ">=3.11"
 dependencies = [
@@ -9,6 +9,9 @@ dependencies = [
     "jsonschema>=4.21",
     "pytest>=8.0",
 ]
+
+[project.scripts]
+codeeval = "codeeval.grading.scorecard:main"
 
 [project.optional-dependencies]
 api = [

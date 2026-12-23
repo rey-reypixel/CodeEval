@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import pathlib
 import sys
 from typing import Any
@@ -61,6 +62,11 @@ def grade_tests(task_dir: pathlib.Path, submission: pathlib.Path, report_path: p
             "--codeeval-report", str(report_path),
             "-q",
             "-p", "no:cacheprovider",
+            # Ignore the surrounding project's pytest config and conftest files:
+            # its addopts or fixtures must not change a grade.
+            "-c", os.devnull,
+            "--rootdir", str(task_dir),
+            "--confcutdir", str(task_dir),
         ],
         plugins=[codeeval_plugin],
     )
@@ -120,7 +126,16 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
 
     tests = grade_tests(task_dir, submission, out.with_suffix(".tests.json"))
-    efficiency = grade_efficiency(task_dir, submission, spec)
+    try:
+        efficiency = grade_efficiency(task_dir, submission, spec)
+    except (Exception, SystemExit) as exc:
+        # A submission that crashes while being timed has failed the axis; it
+        # must not take the whole report down with it.
+        efficiency = {
+            "passed": False,
+            "notes": [f"crashed while being timed: {type(exc).__name__}: {exc}"],
+            "failure_modes": ["runtime_error"],
+        }
 
     report = {
         "task_id": spec["id"],
